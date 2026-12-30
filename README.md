@@ -1,7 +1,9 @@
 # CityVerse — Smart City Statistical Digital Twin
 
 **Full Title:** CityVerse – Intelligent Smart City Digital Twin Using Probability and Statistical Analysis  
-**Tagline:** *Simulate. Analyze. Predict. Optimize.*
+**Tagline:** *Simulate. Analyze. Predict. Optimize.*  
+**Live Deployment (Vercel):** https://city-verse-eight.vercel.app  
+**Repository:** https://github.com/Ahmad-Haassan/city-verse
 
 CityVerse is an interactive 3D smart city command center and statistical laboratory built as a university Statistics semester project. Every simulation parameter updates a real-time 3D urban digital twin and triggers mathematically verified NumPy/SciPy statistical computations, probability models, hypothesis tests, and rule-based urban planning insights.
 
