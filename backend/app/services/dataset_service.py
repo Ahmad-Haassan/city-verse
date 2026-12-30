@@ -17,6 +17,8 @@ def get_datasets_dir() -> Path:
     env_dir = os.getenv("CITYVERSE_DATASETS_DIR")
     if env_dir:
         path = Path(env_dir)
+    elif os.getenv("VERCEL"):
+        path = Path("/tmp/cityverse/datasets")
     else:
         path = Path(__file__).resolve().parents[3] / "datasets"
     path.mkdir(parents=True, exist_ok=True)

@@ -24,6 +24,8 @@ def get_reports_dir() -> Path:
     env_dir = os.getenv("CITYVERSE_REPORTS_DIR")
     if env_dir:
         path = Path(env_dir)
+    elif os.getenv("VERCEL"):
+        path = Path("/tmp/cityverse/reports")
     else:
         path = Path(__file__).resolve().parents[3] / "reports"
     path.mkdir(parents=True, exist_ok=True)

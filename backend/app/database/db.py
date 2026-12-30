@@ -17,8 +17,12 @@ def _utc_now() -> str:
 
 
 def get_db_path() -> Path:
-    default_path = Path(__file__).resolve().parents[2] / "cityverse.db"
-    return Path(os.getenv("CITYVERSE_DB_PATH", str(default_path)))
+    env_path = os.getenv("CITYVERSE_DB_PATH")
+    if env_path:
+        return Path(env_path)
+    if os.getenv("VERCEL"):
+        return Path("/tmp/cityverse/cityverse.db")
+    return Path(__file__).resolve().parents[2] / "cityverse.db"
 
 
 @contextmanager
