@@ -6,6 +6,7 @@ import { LANDMARK_BUILDINGS } from './cityLayout';
 import {
   AtmosphericHaze,
   CityLighting,
+  DowntownBurjKhalifaBillboard,
   ElevatedMonorail,
   GroundAndDistricts,
   InstancedFillerCity,
@@ -113,6 +114,8 @@ function LandingCityScene({
         industrialEmissionsFactor={1}
         onSelectBuilding={noop}
       />
+
+      <DowntownBurjKhalifaBillboard cityTime={cityTime} />
     </>
   );
 }
@@ -132,6 +135,7 @@ export function LandingCity3D({
       reducedMotion={reducedMotion}
       overlayMode="none"
       interactive={false}
+      showBurjKhalifa
       className={className}
     />
   );

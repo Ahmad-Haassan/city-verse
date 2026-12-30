@@ -1379,6 +1379,80 @@ export function CityLighting({
 }
 
 /**
+ * Renders the real Burj Khalifa photographic cutout inside Downtown without modifying existing buildings.
+ */
+export function DowntownBurjKhalifaBillboard({
+  cityTime,
+  position = [10.5, 0, -9.5],
+}: {
+  cityTime: 'night' | 'day';
+  position?: [number, number, number];
+}) {
+  const billboardRef = useRef<THREE.Mesh>(null);
+  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    const loader = new THREE.TextureLoader();
+    loader.load('/images/burj-khalifa.png', (loaded) => {
+      if (!active) {
+        loaded.dispose();
+        return;
+      }
+      loaded.colorSpace = THREE.SRGBColorSpace;
+      loaded.needsUpdate = true;
+      setTexture(loaded);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      texture?.dispose();
+    };
+  }, [texture]);
+
+  useFrame(({ camera }) => {
+    if (!billboardRef.current) return;
+    const dx = camera.position.x - position[0];
+    const dz = camera.position.z - position[2];
+    billboardRef.current.rotation.y = Math.atan2(dx, dz);
+  });
+
+  if (!texture) return null;
+
+  const towerHeight = 28;
+  const aspect = 213 / 1357;
+  const towerWidth = towerHeight * aspect;
+
+  return (
+    <group position={position}>
+      {/* Architectural podium plinth */}
+      <mesh position={[0, 0.25, 0]}>
+        <cylinderGeometry args={[1.6, 1.9, 0.5, 24]} />
+        <meshStandardMaterial
+          color={cityTime === 'night' ? '#1E293B' : '#CBD5E1'}
+          roughness={0.5}
+          metalness={0.4}
+        />
+      </mesh>
+      <mesh ref={billboardRef} position={[0, towerHeight / 2 + 0.35, 0]}>
+        <planeGeometry args={[towerWidth, towerHeight]} />
+        <meshBasicMaterial
+          map={texture}
+          transparent
+          alphaTest={0.08}
+          color={cityTime === 'night' ? '#E2E8F0' : '#FFFFFF'}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+    </group>
+  );
+}
+
+/**
  * Helper to create resolved BuildingInfo[] synced with live simulation values.
  */
 export function useResolvedLandmarks(

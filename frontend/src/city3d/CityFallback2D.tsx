@@ -33,6 +33,7 @@ export interface CityFallback2DProps {
   selectedBuildingId?: string | null;
   onSelectBuilding?: (b: BuildingInfo) => void;
   interactive?: boolean;
+  showBurjKhalifa?: boolean;
   className?: string;
 }
 
@@ -92,11 +93,22 @@ export function CityFallback2D({
   selectedBuildingId: controlledSelectedId = null,
   onSelectBuilding,
   interactive = true,
+  showBurjKhalifa = false,
   className = '',
 }: CityFallback2DProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const hitsRef = useRef<ProjectedLandmarkHit[]>([]);
+  const burjImgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (!showBurjKhalifa) return;
+    const img = new Image();
+    img.src = '/images/burj-khalifa.png';
+    img.onload = () => {
+      burjImgRef.current = img;
+    };
+  }, [showBurjKhalifa]);
 
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [hoveredBuilding, setHoveredBuilding] = useState<BuildingInfo | null>(null);
@@ -329,7 +341,8 @@ export function CityFallback2D({
       type RenderItem =
         | { kind: 'tree'; depth: number; x: number; z: number; s: number }
         | { kind: 'filler'; depth: number; f: (typeof FILLER_BUILDINGS)[number] }
-        | { kind: 'landmark'; depth: number; b: BuildingInfo };
+        | { kind: 'landmark'; depth: number; b: BuildingInfo }
+        | { kind: 'burj'; depth: number; x: number; z: number };
 
       const items: RenderItem[] = [];
       for (let i = 0; i < TREE_INSTANCES.length; i += 2) {
@@ -346,12 +359,24 @@ export function CityFallback2D({
           b,
         });
       }
+      if (showBurjKhalifa) {
+        items.push({ kind: 'burj', depth: 10.5 + -9.5, x: 10.5, z: -9.5 });
+      }
       items.sort((a, b) => a.depth - b.depth);
 
       const newHits: ProjectedLandmarkHit[] = [];
 
       for (const item of items) {
-        if (item.kind === 'tree') {
+        if (item.kind === 'burj') {
+          const burjImg = burjImgRef.current;
+          if (burjImg && burjImg.complete && burjImg.naturalHeight > 0) {
+            const [bx, by] = projectIso(item.x, 0, item.z, cx, cy, scale);
+            const [, ty] = projectIso(item.x, 28, item.z, cx, cy, scale);
+            const drawH = Math.max(40, by - ty);
+            const drawW = drawH * (burjImg.naturalWidth / burjImg.naturalHeight);
+            ctx.drawImage(burjImg, bx - drawW / 2, ty, drawW, drawH);
+          }
+        } else if (item.kind === 'tree') {
           const [tx, ty] = projectIso(item.x, 1.1 * item.s, item.z, cx, cy, scale);
           ctx.fillStyle = cityTime === 'night' ? '#10B981' : '#16A34A';
           ctx.beginPath();
@@ -504,6 +529,7 @@ export function CityFallback2D({
     activeSelectedId,
     hoveredBuilding,
     resolvedLandmarks,
+    showBurjKhalifa,
   ]);
 
   const findHitAt = (clientX: number, clientY: number): BuildingInfo | null => {
