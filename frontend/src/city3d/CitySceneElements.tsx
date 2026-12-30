@@ -1383,7 +1383,7 @@ export function CityLighting({
  */
 export function DowntownBurjKhalifaBillboard({
   cityTime,
-  position = [10.5, 0, -9.5],
+  position = [6.8, 0, 6.2],
 }: {
   cityTime: 'night' | 'day';
   position?: [number, number, number];
@@ -1400,6 +1400,10 @@ export function DowntownBurjKhalifaBillboard({
         return;
       }
       loaded.colorSpace = THREE.SRGBColorSpace;
+      loaded.generateMipmaps = false;
+      loaded.minFilter = THREE.LinearFilter;
+      loaded.magFilter = THREE.LinearFilter;
+      loaded.anisotropy = 16;
       loaded.needsUpdate = true;
       setTexture(loaded);
     });
@@ -1423,27 +1427,29 @@ export function DowntownBurjKhalifaBillboard({
 
   if (!texture) return null;
 
-  const towerHeight = 28;
-  const aspect = 213 / 1357;
+  const towerHeight = 48;
+  const aspect = 384 / 2476;
   const towerWidth = towerHeight * aspect;
 
   return (
     <group position={position}>
       {/* Architectural podium plinth */}
-      <mesh position={[0, 0.25, 0]}>
-        <cylinderGeometry args={[1.6, 1.9, 0.5, 24]} />
+      <mesh position={[0, 0.3, 0]}>
+        <cylinderGeometry args={[2.3, 2.7, 0.6, 32]} />
         <meshStandardMaterial
           color={cityTime === 'night' ? '#1E293B' : '#CBD5E1'}
-          roughness={0.5}
-          metalness={0.4}
+          roughness={0.45}
+          metalness={0.45}
         />
       </mesh>
-      <mesh ref={billboardRef} position={[0, towerHeight / 2 + 0.35, 0]}>
+      <mesh ref={billboardRef} position={[0, towerHeight / 2 + 0.45, 0]}>
         <planeGeometry args={[towerWidth, towerHeight]} />
         <meshBasicMaterial
           map={texture}
           transparent
           alphaTest={0.08}
+          fog={false}
+          toneMapped={false}
           color={cityTime === 'night' ? '#E2E8F0' : '#FFFFFF'}
           side={THREE.DoubleSide}
         />

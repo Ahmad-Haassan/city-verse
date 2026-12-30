@@ -353,6 +353,7 @@ export function CityFallback2D({
         items.push({ kind: 'filler', depth: f.x + f.z, f });
       }
       for (const b of resolvedLandmarks) {
+        if (showBurjKhalifa && b.id === 'dt-metro-exchange') continue;
         items.push({
           kind: 'landmark',
           depth: b.position[0] + b.position[2],
@@ -360,7 +361,7 @@ export function CityFallback2D({
         });
       }
       if (showBurjKhalifa) {
-        items.push({ kind: 'burj', depth: 10.5 + -9.5, x: 10.5, z: -9.5 });
+        items.push({ kind: 'burj', depth: 6.8 + 6.2, x: 6.8, z: 6.2 });
       }
       items.sort((a, b) => a.depth - b.depth);
 
@@ -371,10 +372,14 @@ export function CityFallback2D({
           const burjImg = burjImgRef.current;
           if (burjImg && burjImg.complete && burjImg.naturalHeight > 0) {
             const [bx, by] = projectIso(item.x, 0, item.z, cx, cy, scale);
-            const [, ty] = projectIso(item.x, 28, item.z, cx, cy, scale);
-            const drawH = Math.max(40, by - ty);
+            const [, ty] = projectIso(item.x, 48, item.z, cx, cy, scale);
+            const drawH = Math.max(70, by - ty);
             const drawW = drawH * (burjImg.naturalWidth / burjImg.naturalHeight);
+            ctx.save();
+            ctx.imageSmoothingEnabled = true;
+            ctx.imageSmoothingQuality = 'high';
             ctx.drawImage(burjImg, bx - drawW / 2, ty, drawW, drawH);
+            ctx.restore();
           }
         } else if (item.kind === 'tree') {
           const [tx, ty] = projectIso(item.x, 1.1 * item.s, item.z, cx, cy, scale);

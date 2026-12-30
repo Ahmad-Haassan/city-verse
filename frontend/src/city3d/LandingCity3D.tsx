@@ -29,6 +29,8 @@ export interface LandingCity3DProps {
 
 const noop = () => undefined;
 
+const LANDING_LANDMARKS = LANDMARK_BUILDINGS.filter((b) => b.id !== 'dt-metro-exchange');
+
 function LandingCityScene({
   cityTime,
   reducedMotion,
@@ -51,6 +53,7 @@ function LandingCityScene({
       />
 
       <OrbitControls
+        target={[-2, 12, 2]}
         enableDamping
         dampingFactor={0.05}
         autoRotate={!reducedMotion}
@@ -103,7 +106,7 @@ function LandingCityScene({
       />
 
       <LandmarkLayer
-        landmarks={LANDMARK_BUILDINGS}
+        landmarks={LANDING_LANDMARKS}
         selectedBuildingId={null}
         cityTime={cityTime}
         lowGraphics={lowGraphics}
@@ -151,9 +154,9 @@ export function LandingCity3D({
     >
       <div className={`relative h-full w-full ${className}`}>
         <Canvas
-          dpr={lowGraphics ? [1, 1] : [1, 1.5]}
+          dpr={lowGraphics ? [1, 1] : [1, 2]}
           shadows={false}
-          camera={{ position: [56, 36, 56], fov: 40, near: 0.5, far: 250 }}
+          camera={{ position: [74, 48, 74], fov: 42, near: 0.5, far: 300 }}
           gl={{
             antialias: !lowGraphics,
             powerPreference: lowGraphics ? 'low-power' : 'high-performance',
