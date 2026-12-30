@@ -1,0 +1,163 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root,
+  html.light {
+    --cv-bg: #F9F3E6;
+    --cv-bg-2: #F2EAD8;
+    --cv-panel: rgba(255, 252, 245, 0.88);
+    --cv-card: #FFFDF8;
+    --cv-card-soft: rgba(244, 236, 220, 0.84);
+    --cv-border: rgba(166, 150, 122, 0.36);
+    --cv-text: #1C1917;
+    --cv-text-secondary: #44403C;
+    --cv-muted: #78716C;
+    --cv-grid-line: rgba(138, 120, 92, 0.08);
+    --cv-tooltip-bg: #FFFDF8;
+    --cv-tooltip-border: rgba(166, 150, 122, 0.55);
+    --cv-tooltip-text: #1C1917;
+  }
+
+  html.dark {
+    --cv-bg: #050B14;
+    --cv-bg-2: #0B1424;
+    --cv-panel: rgba(16, 29, 48, 0.78);
+    --cv-card: rgba(5, 11, 20, 0.75);
+    --cv-card-soft: rgba(11, 20, 36, 0.8);
+    --cv-border: rgba(234, 88, 12, 0.16);
+    --cv-text: #F1F5F9;
+    --cv-text-secondary: #CBD5E1;
+    --cv-muted: #94A3B8;
+    --cv-grid-line: rgba(234, 88, 12, 0.05);
+    --cv-tooltip-bg: #050B14;
+    --cv-tooltip-border: rgba(234, 88, 12, 0.35);
+    --cv-tooltip-text: #F1F5F9;
+  }
+
+  body {
+    background-color: var(--cv-bg);
+    color: var(--cv-text);
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: hidden;
+  }
+}
+
+.cv-glass {
+  background: var(--cv-panel);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid var(--cv-border);
+}
+
+html.light .cv-glass {
+  box-shadow: 0 10px 30px -12px rgba(68, 56, 38, 0.12);
+}
+
+.cv-grid-bg {
+  background-image:
+    linear-gradient(to right, var(--cv-grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--cv-grid-line) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+/* Warm Ivory (#F9F3E6) palette harmonization across modules & labs */
+html.light [class*="bg-[#050B14]"] {
+  background-color: #FFFDF8 !important;
+}
+html.light [class*="bg-[#0B1424]"] {
+  background-color: #F4ECDC !important;
+}
+html.light [class*="bg-[#101D30]"] {
+  background-color: #EFE5D1 !important;
+}
+html.light .bg-slate-800,
+html.light [class*="bg-slate-800/"] {
+  background-color: #EAE0CC !important;
+}
+html.light .bg-slate-900,
+html.light [class*="bg-slate-900/"] {
+  background-color: #F2EAD8 !important;
+}
+
+html.light .text-white:not(.cv-keep-white),
+html.light .text-slate-100,
+html.light .text-slate-200 {
+  color: #1C1917 !important;
+}
+html.light .text-slate-300 {
+  color: #44403C !important;
+}
+html.light .text-slate-400,
+html.light .text-slate-500 {
+  color: #78716C !important;
+}
+
+html.light [class*="border-slate-800"],
+html.light [class*="border-slate-700"],
+html.light [class*="border-slate-600"] {
+  border-color: rgba(168, 152, 124, 0.38) !important;
+}
+
+/* High-contrast refined architectural accents on #F9F3E6 */
+html.light [class*="text-[#EA580C]"] {
+  color: #C2410C !important;
+}
+html.light [class*="text-[#00E5A0]"] {
+  color: #047857 !important;
+}
+html.light [class*="text-[#FFB547]"] {
+  color: #B45309 !important;
+}
+html.light [class*="text-[#FF4757]"] {
+  color: #DC2626 !important;
+}
+html.light [class*="text-[#EF4444]"] {
+  color: #B91C1C !important;
+}
+
+html.light .recharts-default-tooltip {
+  background-color: #FFFDF8 !important;
+  border: 1px solid rgba(166, 150, 122, 0.55) !important;
+  color: #1C1917 !important;
+  box-shadow: 0 8px 24px rgba(68, 56, 38, 0.12) !important;
+}
+html.light .recharts-tooltip-item,
+html.light .recharts-tooltip-label {
+  color: #1C1917 !important;
+}
+
+html.light .shadow-glow {
+  box-shadow: 0 12px 30px -10px rgba(68, 56, 38, 0.14) !important;
+}
+html.light .shadow-glow-purple {
+  box-shadow: 0 12px 28px -10px rgba(234, 88, 12, 0.16) !important;
+}
+
+/* Custom sleek scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+}
+html.light ::-webkit-scrollbar-thumb {
+  background: rgba(120, 113, 108, 0.3);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(234, 88, 12, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
