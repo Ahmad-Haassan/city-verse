@@ -1207,9 +1207,17 @@ function LandmarkMesh({
       {/* Floating inspector tag for selected landmark */}
       {isSelected && (
         <Html position={[0, building.type === 'Skyscraper' ? 24 : 11.5, 0]} center distanceFactor={45}>
-          <div className="pointer-events-none rounded-xl border border-cyan-400/50 bg-slate-950/90 px-3 py-1.5 text-center shadow-xl backdrop-blur-md whitespace-nowrap">
-            <div className="text-[11px] font-semibold text-cyan-300">{building.name}</div>
-            <div className="text-[10px] text-slate-300">
+          <div
+            className={`pointer-events-none rounded-xl border px-3 py-1.5 text-center shadow-xl backdrop-blur-md whitespace-nowrap ${
+              cityTime === 'day'
+                ? 'border-[#C2410C]/50 bg-[#FFFDF8]/95 text-[#1C1917]'
+                : 'border-[#EA580C]/50 bg-[#18181B]/95 text-slate-100'
+            }`}
+          >
+            <div className={`text-[11px] font-semibold ${cityTime === 'day' ? 'text-[#C2410C]' : 'text-[#F97316]'}`}>
+              {building.name}
+            </div>
+            <div className={`text-[10px] ${cityTime === 'day' ? 'text-[#57534E]' : 'text-slate-300'}`}>
               {building.type} • {building.status}
             </div>
           </div>

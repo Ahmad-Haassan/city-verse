@@ -589,18 +589,30 @@ export function CityFallback2D({
       />
 
       {interactive && (
-        <div className="pointer-events-none absolute left-3 bottom-3 rounded-lg border border-cyan-500/25 bg-slate-950/75 px-2.5 py-1 text-[11px] font-medium text-cyan-300 backdrop-blur-md">
+        <div
+          className={`pointer-events-none absolute left-3 bottom-3 rounded-lg border px-2.5 py-1 text-[11px] font-medium backdrop-blur-md ${
+            cityTime === 'day'
+              ? 'border-[#C2410C]/35 bg-[#FFFDF8]/90 text-[#C2410C]'
+              : 'border-[#EA580C]/35 bg-[#18181B]/85 text-[#F97316]'
+          }`}
+        >
           2D Isometric City View (WebGL Fallback) • Click any landmark
         </div>
       )}
 
       {interactive && hoveredBuilding && (
         <div
-          className="pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-lg border border-cyan-400/40 bg-slate-950/90 px-2.5 py-1.5 text-xs text-slate-100 shadow-lg backdrop-blur-md"
+          className={`pointer-events-none absolute z-20 -translate-x-1/2 -translate-y-full rounded-lg border px-2.5 py-1.5 text-xs shadow-lg backdrop-blur-md ${
+            cityTime === 'day'
+              ? 'border-[#C2410C]/45 bg-[#FFFDF8]/95 text-[#1C1917]'
+              : 'border-[#EA580C]/45 bg-[#18181B]/95 text-slate-100'
+          }`}
           style={{ left: hoverPos.x, top: Math.max(44, hoverPos.y - 12) }}
         >
-          <div className="font-semibold text-cyan-300">{hoveredBuilding.name}</div>
-          <div className="text-[10px] text-slate-300">
+          <div className={`font-semibold ${cityTime === 'day' ? 'text-[#C2410C]' : 'text-[#F97316]'}`}>
+            {hoveredBuilding.name}
+          </div>
+          <div className={`text-[10px] ${cityTime === 'day' ? 'text-[#57534E]' : 'text-slate-300'}`}>
             {hoveredBuilding.districtLabel} • {hoveredBuilding.status}
           </div>
         </div>
