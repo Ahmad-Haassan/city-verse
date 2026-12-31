@@ -109,7 +109,7 @@ let debounceTimer: ReturnType<typeof setTimeout> | null = null;
 
 export const useCityStore = create<CityStore>((set, get) => ({
   view: 'landing',
-  activeSection: 'command_center',
+  activeSection: 'clo1_twin',
   sidebarCollapsed: false,
   drawerOpen: true,
 
@@ -135,6 +135,9 @@ export const useCityStore = create<CityStore>((set, get) => ({
   setView: (view) => set({ view }),
   setActiveSection: (activeSection) => {
     const overlayBySection: Partial<Record<NavSection, CityOverlayMode>> = {
+      clo1_twin: 'none',
+      clo2_twin: 'risk',
+      clo3_twin: 'energy',
       traffic: 'traffic',
       energy: 'energy',
       population: 'population',

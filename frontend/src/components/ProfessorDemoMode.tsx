@@ -107,15 +107,6 @@ const DEMO_STEPS: DemoStepConfig[] = [
     },
   },
   {
-    title: 'Compare Two City Scenarios',
-    tag: 'Step 9 • What-If Analysis',
-    notes:
-      'Compare baseline vs. stressed or green-optimized urban policies side-by-side across City Health Score, AQI, congestion, and shortage probabilities.',
-    apply: ({ setActiveSection }) => {
-      setActiveSection('scenarios');
-    },
-  },
-  {
     title: 'Generate Final Statistical Report',
     tag: 'Step 10 • Executive Export',
     notes:

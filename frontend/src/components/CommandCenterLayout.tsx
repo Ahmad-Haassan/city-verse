@@ -67,6 +67,15 @@ import type {
 } from '../types/cityverse';
 
 // Lazy-loaded simulation modules & analytical pages
+const CLO1TwinModule = lazy(() =>
+  import('../simulations').then((m) => ({ default: m.CLO1TwinModule }))
+);
+const CLO2TwinModule = lazy(() =>
+  import('../simulations').then((m) => ({ default: m.CLO2TwinModule }))
+);
+const CLO3TwinModule = lazy(() =>
+  import('../simulations').then((m) => ({ default: m.CLO3TwinModule }))
+);
 const TrafficModule = lazy(() =>
   import('../simulations').then((m) => ({ default: m.TrafficModule }))
 );
@@ -85,18 +94,12 @@ const WaterModule = lazy(() =>
 const RiskAnalyzerModule = lazy(() =>
   import('../simulations').then((m) => ({ default: m.RiskAnalyzerModule }))
 );
-const ScenariosPage = lazy(() =>
-  import('../simulations').then((m) => ({ default: m.ScenariosPage }))
-);
 const EmergencyCenterPage = lazy(() =>
   import('../simulations').then((m) => ({ default: m.EmergencyCenterPage }))
 );
 
 const StatisticalLabPage = lazy(() =>
   import('../pages/lab').then((m) => ({ default: m.StatisticalLabPage }))
-);
-const CLTSimulatorPage = lazy(() =>
-  import('../pages/lab').then((m) => ({ default: m.CLTSimulatorPage }))
 );
 const DatasetManagerPage = lazy(() =>
   import('../pages/lab').then((m) => ({ default: m.DatasetManagerPage }))
@@ -119,68 +122,28 @@ interface NavItemConfig {
 
 const NAV_ITEMS: NavItemConfig[] = [
   {
-    id: 'command_center',
-    label: 'Command Center',
-    subtitle: '3D Urban Overview & Health Index',
+    id: 'clo1_twin',
+    label: 'CLO-1 · Descriptive',
+    subtitle: 'Central Tendency, Dispersion & Chebyshev',
     group: 'twin',
     is3DView: true,
-    icon: LayoutDashboard,
+    icon: BarChart3,
   },
   {
-    id: 'traffic',
-    label: 'Traffic & Mobility',
-    subtitle: 'Flow, Delay & Congestion Probability',
-    group: 'twin',
-    is3DView: true,
-    icon: Car,
-  },
-  {
-    id: 'energy',
-    label: 'Energy Grid',
-    subtitle: 'Load Curve, Renewables & Shortage CI',
-    group: 'twin',
-    is3DView: true,
-    icon: Zap,
-  },
-  {
-    id: 'population',
-    label: 'Population & Growth',
-    subtitle: 'Demographic Projection & Housing',
-    group: 'twin',
-    is3DView: true,
-    icon: Users,
-  },
-  {
-    id: 'environment',
-    label: 'Air & Environment',
-    subtitle: 'AQI Distribution & Green Mitigation',
-    group: 'twin',
-    is3DView: true,
-    icon: Wind,
-  },
-  {
-    id: 'water',
-    label: 'Water Systems',
-    subtitle: 'Reservoir Depletion & Chebyshev Bounds',
-    group: 'twin',
-    is3DView: true,
-    icon: Droplets,
-  },
-  {
-    id: 'risk',
-    label: 'Risk Analyzer',
-    subtitle: 'Composite Risk & Probability Tree',
+    id: 'clo2_twin',
+    label: 'CLO-2 · Probability',
+    subtitle: 'Bayes, Total Prob & Normal/Binomial',
     group: 'twin',
     is3DView: true,
     icon: ShieldAlert,
   },
   {
-    id: 'emergency',
-    label: 'Emergency Center',
-    subtitle: 'Extreme Weather & Grid Shock Response',
+    id: 'clo3_twin',
+    label: 'CLO-3 · Inference',
+    subtitle: 'Confidence Intervals, Tests & Regression',
     group: 'twin',
     is3DView: true,
-    icon: Siren,
+    icon: Activity,
   },
   {
     id: 'lab',
@@ -189,22 +152,6 @@ const NAV_ITEMS: NavItemConfig[] = [
     group: 'workspace',
     is3DView: false,
     icon: FlaskConical,
-  },
-  {
-    id: 'clt',
-    label: 'CLT Simulator',
-    subtitle: 'Sampling Distributions & Convergence',
-    group: 'workspace',
-    is3DView: false,
-    icon: Activity,
-  },
-  {
-    id: 'scenarios',
-    label: 'Scenario Comparison',
-    subtitle: 'Multi-Policy Statistical Delta Matrix',
-    group: 'workspace',
-    is3DView: false,
-    icon: GitCompare,
   },
   {
     id: 'datasets',
@@ -655,6 +602,12 @@ function CommandCenterRightPanel() {
 
 function renderActiveRightModule(section: NavSection) {
   switch (section) {
+    case 'clo1_twin':
+      return <CLO1TwinModule />;
+    case 'clo2_twin':
+      return <CLO2TwinModule />;
+    case 'clo3_twin':
+      return <CLO3TwinModule />;
     case 'command_center':
       return <CommandCenterRightPanel />;
     case 'traffic':
@@ -680,10 +633,6 @@ function renderWorkspacePage(section: NavSection) {
   switch (section) {
     case 'lab':
       return <StatisticalLabPage />;
-    case 'clt':
-      return <CLTSimulatorPage />;
-    case 'scenarios':
-      return <ScenariosPage />;
     case 'datasets':
       return <DatasetManagerPage />;
     case 'reports':
@@ -757,6 +706,18 @@ export function CommandCenterLayout() {
       return { activeProofs: [] as MathProof[], filteredInsights: [] as StatisticalInsight[] };
     }
     const proofsBySection: Partial<Record<NavSection, MathProof[]>> = {
+      clo1_twin: [
+        ...simulation.traffic.proofs.slice(0, 2),
+        ...simulation.water.proofs.slice(0, 2),
+      ],
+      clo2_twin: [
+        ...simulation.risk.proofs.slice(0, 2),
+        ...simulation.environment.proofs.slice(0, 2),
+      ],
+      clo3_twin: [
+        ...simulation.energy.proofs.slice(0, 2),
+        ...simulation.traffic.proofs.slice(2, 4),
+      ],
       traffic: simulation.traffic.proofs,
       energy: simulation.energy.proofs,
       population: simulation.population.proofs,
@@ -779,7 +740,11 @@ export function CommandCenterLayout() {
 
     const proofs = proofsBySection[activeSection] ?? [];
     const insights =
-      activeSection === 'command_center' || activeSection === 'emergency'
+      activeSection === 'clo1_twin' ||
+      activeSection === 'clo2_twin' ||
+      activeSection === 'clo3_twin' ||
+      activeSection === 'command_center' ||
+      activeSection === 'emergency'
         ? simulation.decisions
         : simulation.decisions.filter(
             (d) => d.module.toLowerCase().includes(activeSection) || activeSection === 'risk'
@@ -834,7 +799,7 @@ export function CommandCenterLayout() {
 
           <button
             type="button"
-            onClick={() => setActiveSection('command_center')}
+            onClick={() => setActiveSection('clo1_twin')}
             className="flex items-center gap-2 text-left min-w-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C] rounded-lg px-1"
           >
             <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-[#EA580C]/25 to-[#DC2626]/30 border border-[#EA580C]/40 flex items-center justify-center shrink-0">
@@ -1307,7 +1272,7 @@ export function CommandCenterLayout() {
 
                 <button
                   type="button"
-                  onClick={() => setActiveSection('command_center')}
+                  onClick={() => setActiveSection('clo1_twin')}
                   className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#EA580C]/15 border border-[#EA580C]/40 text-xs font-semibold text-[#EA580C] hover:bg-[#EA580C]/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
                 >
                   <LayoutDashboard className="w-3.5 h-3.5" />

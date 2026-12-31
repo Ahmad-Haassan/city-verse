@@ -7,6 +7,9 @@ export type DistrictId =
   | 'green_zone';
 
 export type NavSection =
+  | 'clo1_twin'
+  | 'clo2_twin'
+  | 'clo3_twin'
   | 'command_center'
   | 'traffic'
   | 'energy'
@@ -15,8 +18,6 @@ export type NavSection =
   | 'water'
   | 'risk'
   | 'lab'
-  | 'clt'
-  | 'scenarios'
   | 'emergency'
   | 'datasets'
   | 'reports'

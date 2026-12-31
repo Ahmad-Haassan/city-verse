@@ -39,12 +39,12 @@ export function LandingPage() {
   const healthScore = simulation?.city_health.overall_score ?? 81.5;
 
   const handleEnterCommandCenter = () => {
-    setActiveSection('command_center');
+    setActiveSection('clo1_twin');
     setView('app');
   };
 
   const handleExploreCityModel = () => {
-    setActiveSection('command_center');
+    setActiveSection('clo1_twin');
     triggerCameraPreset('isometric');
     setView('app');
   };
@@ -52,7 +52,7 @@ export function LandingPage() {
   const handleLaunchDemoMode = () => {
     setDemoStep(0);
     setDemoActive(true);
-    setActiveSection('command_center');
+    setActiveSection('clo1_twin');
     setView('app');
   };
 
