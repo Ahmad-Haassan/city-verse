@@ -264,38 +264,6 @@ export function CLO2TwinModule() {
         },
       ],
     },
-    {
-      id: 'uniform_comb',
-      name: 'Uniform & Combinatorics (nCr)',
-      tag: 'Counting & Interval · District Pairs',
-      whatItCalculates:
-        'Counts unordered pairs of the 6 city districts for joint mitigation (nCr) and models continuous Uniform dispersion across the green-space attenuation band.',
-      formula: 'C(n, r) = n! / (r!(n - r)!)  |  Uniform(a, b): μ = (a + b)/2, σ² = (b - a)²/12',
-      howItCalculates: `C(6, 2) = 6! / (2!·4!) = 15 district pairs; Green attenuation = 0.85 × ${formatNumber(parameters.green_space_pct, 1)}% = -${formatNumber(env.green_space_reduction_aqi, 1)} AQI pts`,
-      result: `15 pairs · -${formatNumber(env.green_space_reduction_aqi, 1)} AQI`,
-      sliders: [
-        {
-          label: 'Urban Green Space',
-          value: parameters.green_space_pct,
-          min: 1,
-          max: 65,
-          step: 0.5,
-          unit: '%',
-          hint: 'Vegetative attenuation reducing particulate density',
-          onChange: (v) => updateParameters({ green_space_pct: v }),
-        },
-        {
-          label: 'Wind Speed',
-          value: parameters.wind_speed_kmh,
-          min: 1,
-          max: 80,
-          step: 0.5,
-          unit: 'km/h',
-          hint: 'Controls dispersion window width',
-          onChange: (v) => updateParameters({ wind_speed_kmh: v }),
-        },
-      ],
-    },
   ];
 
   return (

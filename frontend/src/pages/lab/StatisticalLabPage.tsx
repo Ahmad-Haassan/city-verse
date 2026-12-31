@@ -3,16 +3,26 @@ import {
   Activity,
   BarChart3,
   CheckCircle2,
+  Cpu,
   Database,
   FileSpreadsheet,
   FlaskConical,
   Play,
+  RefreshCw,
   Sigma,
   Upload,
   XCircle,
 } from 'lucide-react';
 import { api } from '../../services/api';
+import { useCityStore } from '../../store/useCityStore';
 import type { DatasetInfo, DatasetPreview, MathProof } from '../../types/cityverse';
+import {
+  TWIN_SERIES_OPTIONS,
+  deriveClo2ParamsFromTwin,
+  extractTwinSeries,
+  getClo3TwinPreset,
+  type TwinSeriesId,
+} from './twinLabBridge';
 import { MathProofList } from '../../components/MathProofCard';
 import { MetricTile, SliderControl } from '../../components/SimControls';
 import {
@@ -37,7 +47,7 @@ import {
 import { formatInt, formatNumber, formatPct } from '../../utils/format';
 
 type LabTab = 'clo1' | 'clo2' | 'clo3';
-type InputSourceMode = 'dataset' | 'manual' | 'csv';
+type InputSourceMode = 'twin' | 'dataset' | 'manual' | 'csv';
 type CLO2Mode =
   | 'basic'
   | 'conditional'
@@ -185,8 +195,18 @@ function parseCsvColumns(text: string): { fileColumns: string[]; numericMap: Rec
 export function StatisticalLabPage() {
   const [activeTab, setActiveTab] = useState<LabTab>('clo1');
 
+  // Live 3D Twin store connection
+  const simulation = useCityStore((s) => s.simulation);
+  const parameters = useCityStore((s) => s.parameters);
+  const simLoading = useCityStore((s) => s.simLoading);
+  const updateParameters = useCityStore((s) => s.updateParameters);
+  const [twinSeries1, setTwinSeries1] = useState<TwinSeriesId>('district_aqi');
+  const [twinSeries2, setTwinSeries2] = useState<TwinSeriesId>('traffic_hourly_flow');
+  const [syncClo2WithTwin, setSyncClo2WithTwin] = useState<boolean>(true);
+  const [syncClo3WithTwin, setSyncClo3WithTwin] = useState<boolean>(true);
+
   // Shared dataset / manual / CSV input state
-  const [inputSource, setInputSource] = useState<InputSourceMode>('dataset');
+  const [inputSource, setInputSource] = useState<InputSourceMode>('twin');
   const [datasets, setDatasets] = useState<DatasetInfo[]>([]);
   const [datasetsLoading, setDatasetsLoading] = useState(false);
   const [selectedDatasetId, setSelectedDatasetId] = useState<string>('');
@@ -244,11 +264,9 @@ export function StatisticalLabPage() {
         setDatasets(list);
         if (list.length > 0) {
           setSelectedDatasetId(list[0].id);
-        } else {
-          setInputSource('manual');
         }
       } catch {
-        if (active) setInputSource('manual');
+        // Keep current inputSource (e.g., 'twin') if dataset catalog fails to load
       } finally {
         if (active) setDatasetsLoading(false);
       }
@@ -315,6 +333,20 @@ export function StatisticalLabPage() {
 
   const resolveSampleInputs = useCallback(
     (needSecondSample: boolean) => {
+      if (inputSource === 'twin') {
+        if (!simulation) {
+          throw new Error('3D Twin simulation is still initializing.');
+        }
+        const values = extractTwinSeries(simulation, twinSeries1);
+        if (values.length < 2) {
+          throw new Error('Selected 3D Twin telemetry series has fewer than 2 points.');
+        }
+        const values2 = needSecondSample ? extractTwinSeries(simulation, twinSeries2) : undefined;
+        if (needSecondSample && (!values2 || values2.length < 2)) {
+          throw new Error('Secondary 3D Twin telemetry series has fewer than 2 points.');
+        }
+        return { values, values2 };
+      }
       if (inputSource === 'dataset') {
         if (!selectedDatasetId || !selectedCol1) {
           throw new Error('Select a dataset and numeric column first.');
@@ -344,7 +376,20 @@ export function StatisticalLabPage() {
       const values2 = needSecondSample ? parseNumericSequence(manualText2, 'Sample 2') : undefined;
       return { values, values2 };
     },
-    [inputSource, selectedDatasetId, selectedCol1, selectedCol2, csvCol1, csvCol2, csvDataMap, manualText1, manualText2]
+    [
+      inputSource,
+      simulation,
+      twinSeries1,
+      twinSeries2,
+      selectedDatasetId,
+      selectedCol1,
+      selectedCol2,
+      csvCol1,
+      csvCol2,
+      csvDataMap,
+      manualText1,
+      manualText2,
+    ]
   );
 
   // Run CLO-1
@@ -374,14 +419,15 @@ export function StatisticalLabPage() {
     }
   }, [resolveSampleInputs, targetValueText, chebyshevK]);
 
-  // Auto-run CLO-1 once data source is ready
+  // Auto-run CLO-1 when data source or 3D twin simulation updates
   useEffect(() => {
     if (activeTab !== 'clo1') return;
+    if (inputSource === 'twin' && !simulation) return;
     if (inputSource === 'dataset' && (!selectedDatasetId || !selectedCol1)) return;
     if (inputSource === 'csv' && !csvCol1) return;
     void runCLO1Analysis();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [selectedDatasetId, selectedCol1]);
+  }, [activeTab, inputSource, twinSeries1, simulation, selectedDatasetId, selectedCol1]);
 
   // Run CLO-2
   const runCLO2Analysis = useCallback(
@@ -408,18 +454,28 @@ export function StatisticalLabPage() {
   );
 
   const handleCLO2ModeChange = (nextMode: CLO2Mode) => {
-    const nextParams = { ...DEFAULT_CLO2_PARAMS[nextMode] };
+    const nextParams =
+      syncClo2WithTwin && simulation
+        ? deriveClo2ParamsFromTwin(nextMode, simulation, parameters)
+        : { ...DEFAULT_CLO2_PARAMS[nextMode] };
     setClo2Mode(nextMode);
     setClo2Params(nextParams);
     void runCLO2Analysis(nextMode, nextParams);
   };
 
   useEffect(() => {
-    if (activeTab === 'clo2' && !clo2Result && !clo2Loading) {
+    if (activeTab !== 'clo2') return;
+    if (syncClo2WithTwin && simulation) {
+      const synced = deriveClo2ParamsFromTwin(clo2Mode, simulation, parameters);
+      setClo2Params(synced);
+      void runCLO2Analysis(clo2Mode, synced);
+      return;
+    }
+    if (!clo2Result && !clo2Loading) {
       void runCLO2Analysis();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  }, [activeTab, syncClo2WithTwin, simulation]);
 
   // Run CLO-3
   const runCLO3Analysis = useCallback(async () => {
@@ -483,12 +539,64 @@ export function StatisticalLabPage() {
   ]);
 
   useEffect(() => {
-    if (activeTab === 'clo3' && !clo3Result && !clo3Loading) {
+    if (activeTab !== 'clo3') return;
+    if (inputSource === 'twin' && simulation && syncClo3WithTwin) {
+      const preset = getClo3TwinPreset(clo3Test, simulation, parameters);
+      setTwinSeries1(preset.series1);
+      setTwinSeries2(preset.series2);
+      setHypothesizedMean(preset.hypothesizedMean);
+      setPopStdInput(preset.popStd);
+      setObservedText(preset.observedText);
+      setExpectedText(preset.expectedText);
+      const needTwo =
+        clo3Test === 'f_test' ||
+        clo3Test === 'correlation_regression' ||
+        (clo3Test === 't_test' && tTestTwoSample);
+      const runSynced = async () => {
+        setClo3Loading(true);
+        setClo3Error(null);
+        try {
+          if (clo3Test === 'chi_square') {
+            const observed_counts = parseNumericSequence(preset.observedText, 'Observed counts');
+            const expected_counts = parseNumericSequence(preset.expectedText, 'Expected counts');
+            const res = await api.runCLO3({
+              test_type: 'chi_square',
+              alpha: clo3Alpha,
+              alternative: clo3Alt,
+              observed_counts,
+              expected_counts,
+            });
+            setClo3Result(res);
+          } else {
+            const values = extractTwinSeries(simulation, preset.series1);
+            const values2 = needTwo ? extractTwinSeries(simulation, preset.series2) : undefined;
+            const parsedStd = preset.popStd ? Number(preset.popStd) : undefined;
+            const res = await api.runCLO3({
+              test_type: clo3Test,
+              alpha: clo3Alpha,
+              alternative: clo3Alt,
+              values,
+              values2,
+              hypothesized_mean: preset.hypothesizedMean,
+              pop_std: parsedStd && Number.isFinite(parsedStd) && parsedStd > 0 ? parsedStd : undefined,
+            });
+            setClo3Result(res);
+          }
+        } catch (err) {
+          setClo3Error(err instanceof Error ? err.message : 'Failed to run CLO-3 hypothesis test.');
+        } finally {
+          setClo3Loading(false);
+        }
+      };
+      void runSynced();
+      return;
+    }
+    if (!clo3Result && !clo3Loading) {
       if (inputSource === 'dataset' && (!selectedDatasetId || !selectedCol1)) return;
       void runCLO3Analysis();
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeTab]);
+  }, [activeTab, clo3Test, inputSource, syncClo3WithTwin, simulation, clo3Alpha, clo3Alt, tTestTwoSample]);
 
   const clo3NeedsTwoSamples =
     clo3Test === 'f_test' ||
@@ -541,6 +649,77 @@ export function StatisticalLabPage() {
         </div>
       </div>
 
+      {/* Live 3D Twin Telemetry & Quick Parameter Controls */}
+      {simulation && (
+        <div className="cv-glass rounded-2xl p-4 space-y-3 border border-[#EA580C]/25">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 text-xs font-semibold text-slate-100">
+              <Cpu className="w-4 h-4 text-[#EA580C]" />
+              <span>3D Digital Twin Live Telemetry</span>
+              <span className="text-[10px] font-mono px-2 py-0.5 rounded-full bg-[#EA580C]/15 text-[#EA580C] border border-[#EA580C]/35 uppercase">
+                {parameters.emergency_event !== 'none' ? parameters.emergency_event : 'live twin'}
+              </span>
+              {simLoading && (
+                <span className="text-[10px] font-mono text-[#EA580C] animate-pulse">
+                  Re-simulating…
+                </span>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-3 text-[11px] font-mono text-slate-300">
+              <span>
+                Health: <strong className="text-[#00E5A0]">{formatNumber(simulation.city_health.overall_score, 1)}</strong>
+              </span>
+              <span>
+                AQI μ: <strong className="text-slate-100">{formatNumber(simulation.environment.avg_aqi, 1)}</strong>
+              </span>
+              <span>
+                P(Cong): <strong className="text-[#FFB547]">{formatPct(simulation.traffic.congestion_probability, true, 1)}</strong>
+              </span>
+              <span>
+                Energy: <strong className="text-slate-100">{formatInt(simulation.energy.total_demand_mw)} MW</strong>
+              </span>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+            <SliderControl
+              label="Ambient Temp"
+              value={parameters.temperature_c}
+              min={5}
+              max={48}
+              step={0.5}
+              unit="°C"
+              onChange={(v) => updateParameters({ temperature_c: v })}
+            />
+            <SliderControl
+              label="Traffic Density"
+              value={parameters.traffic_density}
+              min={0.1}
+              max={1.5}
+              step={0.02}
+              onChange={(v) => updateParameters({ traffic_density: v })}
+            />
+            <SliderControl
+              label="Green Space"
+              value={parameters.green_space_pct}
+              min={0}
+              max={60}
+              step={1}
+              unit="%"
+              onChange={(v) => updateParameters({ green_space_pct: v })}
+            />
+            <SliderControl
+              label="Incident Prob"
+              value={parameters.incident_probability}
+              min={0.01}
+              max={0.5}
+              step={0.01}
+              onChange={(v) => updateParameters({ incident_probability: v })}
+            />
+          </div>
+        </div>
+      )}
+
       {/* Shared Data Input Source Selector (CLO-1 and CLO-3 non-Chi2) */}
       {showDataInputBar && (
         <div className="cv-glass rounded-2xl p-4 space-y-3">
@@ -552,6 +731,7 @@ export function StatisticalLabPage() {
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
+                  { id: 'twin', label: '3D Twin Live', icon: Cpu },
                   { id: 'dataset', label: 'Dataset Library', icon: Database },
                   { id: 'manual', label: 'Manual Values', icon: Sigma },
                   { id: 'csv', label: 'Quick CSV Upload', icon: Upload },
@@ -573,6 +753,45 @@ export function StatisticalLabPage() {
               ))}
             </div>
           </div>
+
+          {inputSource === 'twin' && (
+            <div className={`grid grid-cols-1 ${clo3NeedsTwoSamples ? 'md:grid-cols-2' : ''} gap-3`}>
+              <div>
+                <label className="block text-[11px] text-slate-400 mb-1">
+                  {clo3NeedsTwoSamples ? 'Primary 3D Twin Series (Sample 1 / X)' : '3D Twin Telemetry Series'}
+                </label>
+                <select
+                  value={twinSeries1}
+                  onChange={(e) => setTwinSeries1(e.target.value as TwinSeriesId)}
+                  className="w-full bg-[#050B14]/85 border border-slate-700/70 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-[#EA580C]"
+                >
+                  {TWIN_SERIES_OPTIONS.map((opt) => (
+                    <option key={opt.id} value={opt.id}>
+                      {opt.label} — [{opt.cloHint}]
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {clo3NeedsTwoSamples && (
+                <div>
+                  <label className="block text-[11px] text-slate-400 mb-1">
+                    Secondary 3D Twin Series (Sample 2 / Y)
+                  </label>
+                  <select
+                    value={twinSeries2}
+                    onChange={(e) => setTwinSeries2(e.target.value as TwinSeriesId)}
+                    className="w-full bg-[#050B14]/85 border border-slate-700/70 rounded-xl px-3 py-2 text-xs text-slate-100 focus:outline-none focus:border-[#EA580C]"
+                  >
+                    {TWIN_SERIES_OPTIONS.map((opt) => (
+                      <option key={opt.id} value={opt.id}>
+                        {opt.label} — [{opt.cloHint}]
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+            </div>
+          )}
 
           {inputSource === 'dataset' && (
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
@@ -934,21 +1153,35 @@ export function StatisticalLabPage() {
       {activeTab === 'clo2' && (
         <div className="space-y-4">
           <div className="cv-glass rounded-2xl p-4 space-y-4">
-            <div className="flex flex-wrap gap-1.5">
-              {CLO2_MODE_OPTIONS.map((m) => (
-                <button
-                  key={m.id}
-                  type="button"
-                  onClick={() => handleCLO2ModeChange(m.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
-                    clo2Mode === m.id
-                      ? 'bg-[#EA580C]/15 text-[#EA580C] border-[#EA580C]/50'
-                      : 'bg-[#0B1424]/70 text-slate-300 border-slate-800 hover:border-slate-700'
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {CLO2_MODE_OPTIONS.map((m) => (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => handleCLO2ModeChange(m.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+                      clo2Mode === m.id
+                        ? 'bg-[#EA580C]/15 text-[#EA580C] border-[#EA580C]/50'
+                        : 'bg-[#0B1424]/70 text-slate-300 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    {m.label}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => setSyncClo2WithTwin((v) => !v)}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+                  syncClo2WithTwin
+                    ? 'bg-[#00E5A0]/15 text-[#00E5A0] border-[#00E5A0]/40'
+                    : 'bg-[#050B14]/80 text-slate-400 border-slate-800 hover:text-slate-200'
+                }`}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${syncClo2WithTwin ? 'animate-none' : ''}`} />
+                {syncClo2WithTwin ? 'Synced with 3D Twin' : 'Manual Params'}
+              </button>
             </div>
 
             {/* Dynamic parameter inputs */}
@@ -963,6 +1196,7 @@ export function StatisticalLabPage() {
                     onChange={(e) => {
                       const num = Number(e.target.value);
                       if (Number.isFinite(num)) {
+                        setSyncClo2WithTwin(false);
                         setClo2Params((prev) => ({ ...prev, [key]: num }));
                       }
                     }}
@@ -1202,21 +1436,37 @@ export function StatisticalLabPage() {
       {activeTab === 'clo3' && (
         <div className="space-y-4">
           <div className="cv-glass rounded-2xl p-4 space-y-4">
-            <div className="flex flex-wrap gap-1.5">
-              {CLO3_TEST_OPTIONS.map((t) => (
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap gap-1.5">
+                {CLO3_TEST_OPTIONS.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    onClick={() => setClo3Test(t.id)}
+                    className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+                      clo3Test === t.id
+                        ? 'bg-[#EA580C]/15 text-[#EA580C] border-[#EA580C]/50'
+                        : 'bg-[#0B1424]/70 text-slate-300 border-slate-800 hover:border-slate-700'
+                    }`}
+                  >
+                    {t.label}
+                  </button>
+                ))}
+              </div>
+              {inputSource === 'twin' && (
                 <button
-                  key={t.id}
                   type="button"
-                  onClick={() => setClo3Test(t.id)}
-                  className={`px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
-                    clo3Test === t.id
-                      ? 'bg-[#EA580C]/15 text-[#EA580C] border-[#EA580C]/50'
-                      : 'bg-[#0B1424]/70 text-slate-300 border-slate-800 hover:border-slate-700'
+                  onClick={() => setSyncClo3WithTwin((v) => !v)}
+                  className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium border transition-colors ${
+                    syncClo3WithTwin
+                      ? 'bg-[#00E5A0]/15 text-[#00E5A0] border-[#00E5A0]/40'
+                      : 'bg-[#050B14]/80 text-slate-400 border-slate-800 hover:text-slate-200'
                   }`}
                 >
-                  {t.label}
+                  <RefreshCw className="w-3.5 h-3.5" />
+                  {syncClo3WithTwin ? '3D Twin Preset Auto-Sync' : 'Custom Twin Series'}
                 </button>
-              ))}
+              )}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">

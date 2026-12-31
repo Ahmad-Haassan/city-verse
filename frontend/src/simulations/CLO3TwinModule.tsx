@@ -167,37 +167,6 @@ export function CLO3TwinModule() {
       ],
     },
     {
-      id: 't_f_test',
-      name: 'Two-Sample T-Test & F-Test',
-      tag: 'Group Comparison · Mean & Variance Ratio',
-      whatItCalculates:
-        'Compares two urban groups when σ is unknown: Two-Sample T-Test evaluates mean difference (μ₁ - μ₂) while F-Test evaluates variance ratio (s₁² / s₂²).',
-      formula: 't = (x̄₁ - x̄₂) / √(s₁²/n₁ + s₂²/n₂)   |   F = s₁² / s₂²',
-      howItCalculates: `Forecast horizon = ${parameters.forecast_years} yrs; Energy CI spread s = ${formatNumber(energy.demand_std_mw, 1)} MW vs Traffic speed s = ${formatNumber(traffic.speed_std, 2)} km/h (full interactive dataset tests in Statistical Lab)`,
-      result: `Horizon ${parameters.forecast_years} yrs`,
-      sliders: [
-        {
-          label: 'Forecast Horizon',
-          value: parameters.forecast_years,
-          min: 1,
-          max: 20,
-          step: 1,
-          unit: 'yrs',
-          hint: 'Controls long-run projection horizon & estimation spread',
-          onChange: (v) => updateParameters({ forecast_years: v }),
-        },
-        {
-          label: 'Population',
-          value: parameters.population,
-          min: 100000,
-          max: 3000000,
-          step: 10000,
-          hint: 'Scales residential vs commercial load groups',
-          onChange: (v) => updateParameters({ population: v }),
-        },
-      ],
-    },
-    {
       id: 'chi_square',
       name: 'Chi-Square Goodness-of-Fit',
       tag: 'Categorical Fit · 6 City Districts',

@@ -64,10 +64,6 @@ export function CLO1TwinModule() {
   const districtRangeAqi =
     aqiValues.length > 0 ? Math.max(...aqiValues) - Math.min(...aqiValues) : 0;
 
-  const sortedAqi = [...aqiValues].sort((a, b) => a - b);
-  const q1Aqi = sortedAqi.length > 0 ? sortedAqi[Math.floor(sortedAqi.length * 0.25)] : 0;
-  const q3Aqi = sortedAqi.length > 0 ? sortedAqi[Math.floor(sortedAqi.length * 0.75)] : 0;
-  const iqrAqi = q3Aqi - q1Aqi;
   const chebBoundPct = (1 - 1 / (chebyshevK * chebyshevK)) * 100;
   const chebLow = Math.max(0, water.total_demand_ml - chebyshevK * water.demand_std_ml);
   const chebHigh = water.total_demand_ml + chebyshevK * water.demand_std_ml;
@@ -133,38 +129,6 @@ export function CLO1TwinModule() {
           unit: 's',
           hint: 'Longer cycles increase stop-and-go queue variance',
           onChange: (v) => updateParameters({ signal_duration_sec: v }),
-        },
-      ],
-    },
-    {
-      id: 'range_quartiles',
-      name: 'Range, Quartiles & IQR',
-      tag: 'Position & Spread · District AQI',
-      whatItCalculates:
-        'Computes the full spread (Range = Max - Min) and middle-50% spread (IQR = Q3 - Q1) of Air Quality Index across all 6 city districts.',
-      formula: 'Range = max(x) - min(x)  |  IQR = Q3 - Q1  |  Fences = [Q1 - 1.5·IQR, Q3 + 1.5·IQR]',
-      howItCalculates: `Across 6 districts: Min = ${formatNumber(Math.min(...aqiValues), 1)}, Max = ${formatNumber(Math.max(...aqiValues), 1)}, Q1 = ${formatNumber(q1Aqi, 1)}, Q3 = ${formatNumber(q3Aqi, 1)} -> Range = ${formatNumber(districtRangeAqi, 1)}, IQR = ${formatNumber(iqrAqi, 1)}`,
-      result: `Range ${formatNumber(districtRangeAqi, 1)} · IQR ${formatNumber(iqrAqi, 1)}`,
-      sliders: [
-        {
-          label: 'Green Space Coverage',
-          value: parameters.green_space_pct,
-          min: 0,
-          max: 60,
-          step: 1,
-          unit: '%',
-          hint: `District AQI mean μ = ${formatNumber(districtMeanAqi, 1)}`,
-          onChange: (v) => updateParameters({ green_space_pct: v }),
-        },
-        {
-          label: 'Industrial Demand',
-          value: parameters.industrial_demand_mw,
-          min: 50,
-          max: 600,
-          step: 5,
-          unit: 'MW',
-          hint: 'Widens industrial vs green-zone AQI range',
-          onChange: (v) => updateParameters({ industrial_demand_mw: v }),
         },
       ],
     },
