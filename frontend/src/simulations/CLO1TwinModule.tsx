@@ -4,27 +4,7 @@ import { useCityStore } from '../store/useCityStore';
 import { MetricTile } from '../components/SimControls';
 import { CLOConceptExplorer, type CLOConceptItem } from '../components/CLOConceptExplorer';
 import { MathProofList } from '../components/MathProofCard';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Cell,
-  ChartShell,
-  ReferenceLine,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from '../charts/StatCharts';
 import { formatInt, formatNumber } from '../utils/format';
-
-const tooltipStyle = {
-  backgroundColor: '#050B14',
-  border: '1px solid rgba(234,88,12,0.35)',
-  borderRadius: '10px',
-  fontSize: '11px',
-  color: '#F1F5F9',
-};
 
 export function CLO1TwinModule() {
   const parameters = useCityStore((s) => s.parameters);
@@ -270,45 +250,6 @@ export function CLO1TwinModule() {
           accent={healthAccent}
         />
       </div>
-
-      {/* District AQI BarChart with Mean Reference Line */}
-      <ChartShell
-        title="District Air Quality Index (AQI) Distribution"
-        subtitle={`Cross-district comparison (6 zones) with sample mean μ = ${formatNumber(districtMeanAqi, 1)} and Range = ${formatNumber(districtRangeAqi, 1)}`}
-        exportName="clo1-district-aqi"
-        height={240}
-      >
-        <ResponsiveContainer width="100%" height="100%">
-          <BarChart data={districtData} margin={{ top: 10, right: 16, left: 0, bottom: 4 }}>
-            <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.12)" />
-            <XAxis dataKey="name" tick={{ fill: '#94A3B8', fontSize: 10 }} />
-            <YAxis tick={{ fill: '#94A3B8', fontSize: 10 }} />
-            <Tooltip contentStyle={tooltipStyle} />
-            <ReferenceLine
-              y={districtMeanAqi}
-              stroke="#00E5A0"
-              strokeDasharray="4 4"
-              label={{
-                value: `μ = ${formatNumber(districtMeanAqi, 1)}`,
-                position: 'insideTopRight',
-                fill: '#00E5A0',
-                fontSize: 10,
-              }}
-            />
-            <Bar dataKey="aqi" name="District AQI" radius={[5, 5, 0, 0]}>
-              {districtData.map((entry) => {
-                const fill =
-                  entry.status === 'critical'
-                    ? '#FF4757'
-                    : entry.status === 'elevated'
-                      ? '#FFB547'
-                      : '#EA580C';
-                return <Cell key={entry.name} fill={fill} />;
-              })}
-            </Bar>
-          </BarChart>
-        </ResponsiveContainer>
-      </ChartShell>
 
       {/* Descriptive Mathematical Proofs */}
       <div className="space-y-2">

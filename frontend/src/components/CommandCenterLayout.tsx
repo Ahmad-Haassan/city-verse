@@ -21,7 +21,9 @@ import {
   Home,
   Layers,
   LayoutDashboard,
+  Maximize2,
   Menu,
+  Minimize2,
   Moon,
   Palette,
   Presentation,
@@ -681,6 +683,9 @@ export function CommandCenterLayout() {
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
+  const [activeDrawerTab, setActiveDrawerTab] = useState<'telemetry' | 'proofs' | 'decisions' | null>(null);
+  const [rightPanelMaximized, setRightPanelMaximized] = useState(false);
+  const [drawerMaximized, setDrawerMaximized] = useState(false);
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -1050,9 +1055,21 @@ export function CommandCenterLayout() {
           {activeItem.is3DView ? (
             <div className="flex-1 min-h-0 flex flex-col lg:flex-row overflow-hidden">
               {/* 3D City Centerpiece + Bottom Drawer */}
-              <div className="flex-1 min-w-0 min-h-0 flex flex-col relative">
+              <div
+                className={
+                  rightPanelMaximized
+                    ? 'hidden'
+                    : 'flex-1 min-w-0 min-h-0 flex flex-col relative'
+                }
+              >
                 {/* 3D Canvas Area */}
-                <div className="relative flex-1 min-h-[260px] bg-[#050B14] overflow-hidden">
+                <div
+                  className={
+                    drawerMaximized
+                      ? 'hidden'
+                      : 'relative flex-1 min-h-[260px] bg-[#050B14] overflow-hidden'
+                  }
+                >
                   <CityCanvas3D
                     simulation={simulation}
                     parameters={parameters}
@@ -1181,66 +1198,158 @@ export function CommandCenterLayout() {
                 {/* Expandable Bottom Statistical Analysis Drawer */}
                 <section
                   aria-label="Statistical Analysis Drawer"
-                  className="cv-glass border-t border-slate-700/70 shrink-0 z-10"
+                  className={`cv-glass border-t border-slate-700/70 z-10 ${
+                    drawerMaximized ? 'flex-1 min-h-0 flex flex-col' : 'shrink-0'
+                  }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => setDrawerOpen(!drawerOpen)}
-                    className="w-full px-4 py-2.5 flex items-center justify-between text-xs hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
-                  >
-                    <div className="flex items-center gap-2 min-w-0">
-                      <BarChart3 className="w-4 h-4 text-[#EA580C] shrink-0" />
-                      <span className="font-semibold text-white truncate">
-                        Statistical Analysis Drawer — {activeItem.label}
+                  <div className="w-full px-4 py-2 flex items-center justify-between gap-2 text-xs">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (drawerOpen && drawerMaximized) setDrawerMaximized(false);
+                        setDrawerOpen(!drawerOpen);
+                      }}
+                      className="flex-1 min-w-0 flex items-center justify-between gap-2 py-0.5 text-left hover:opacity-90 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C] rounded"
+                    >
+                      <div className="flex items-center gap-2 min-w-0">
+                        <BarChart3 className="w-4 h-4 text-[#EA580C] shrink-0" />
+                        <span className="font-semibold text-white truncate">
+                          Statistical Analysis Drawer — {activeItem.label}
+                        </span>
+                        <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#EA580C]/10 text-[#EA580C] border border-[#EA580C]/25">
+                          {activeProofs.length} Proofs • {filteredInsights.length} Decisions
+                        </span>
+                      </div>
+                      <span className="inline-flex items-center gap-1 text-slate-400 shrink-0">
+                        <span>{drawerOpen ? 'Collapse' : 'Expand'}</span>
+                        {drawerOpen ? (
+                          <ChevronDown className="w-4 h-4" />
+                        ) : (
+                          <ChevronUp className="w-4 h-4" />
+                        )}
                       </span>
-                      <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#EA580C]/10 text-[#EA580C] border border-[#EA580C]/25">
-                        {activeProofs.length} Proofs • {filteredInsights.length} Decisions
-                      </span>
-                    </div>
-                    <span className="inline-flex items-center gap-1 text-slate-400 shrink-0">
-                      <span>{drawerOpen ? 'Collapse' : 'Expand'}</span>
-                      {drawerOpen ? (
-                        <ChevronDown className="w-4 h-4" />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!drawerMaximized) {
+                          setDrawerOpen(true);
+                          setDrawerMaximized(true);
+                        } else {
+                          setDrawerMaximized(false);
+                        }
+                      }}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EA580C]/15 border border-[#EA580C]/35 text-[11px] font-semibold text-[#EA580C] hover:bg-[#EA580C]/25 transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
+                      title={drawerMaximized ? 'Restore Drawer' : 'Maximize Drawer'}
+                    >
+                      {drawerMaximized ? (
+                        <>
+                          <Minimize2 className="w-3.5 h-3.5" />
+                          <span>Restore</span>
+                        </>
                       ) : (
-                        <ChevronUp className="w-4 h-4" />
+                        <>
+                          <Maximize2 className="w-3.5 h-3.5" />
+                          <span>Maximize</span>
+                        </>
                       )}
-                    </span>
-                  </button>
+                    </button>
+                  </div>
 
                   {drawerOpen && (
-                    <div className="border-t border-slate-800/90 p-4 max-h-[34vh] overflow-y-auto grid grid-cols-1 xl:grid-cols-3 gap-4">
-                      {/* 1. Summary Chart */}
-                      <div className="rounded-xl bg-[#050B14]/65 border border-slate-800 p-3">
-                        <div className="text-xs font-semibold text-slate-200 mb-2">
-                          Module Telemetry Profile
-                        </div>
-                        <DrawerSummaryChart section={activeSection} simulation={simulation} />
-                      </div>
-
-                      {/* 2. Math Proofs */}
-                      <div className="space-y-2">
-                        <div className="text-xs font-semibold text-slate-200">
-                          Step-by-Step Mathematical Proofs
-                        </div>
-                        {activeProofs.length > 0 ? (
-                          <MathProofList proofs={activeProofs} defaultOpenIndex={0} />
-                        ) : (
-                          <div className="text-xs text-slate-400 p-3 rounded-xl bg-[#050B14]/65 border border-slate-800">
-                            Run simulation to compute statistical proofs.
+                    <div
+                      className={`border-t border-slate-800/90 p-3 overflow-y-auto space-y-2 ${
+                        drawerMaximized ? 'flex-1 min-h-0' : 'max-h-[38vh]'
+                      }`}
+                    >
+                      {/* 1. Module Telemetry Profile */}
+                      <div className="rounded-xl bg-[#050B14]/65 border border-slate-800 overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveDrawerTab(activeDrawerTab === 'telemetry' ? null : 'telemetry')
+                          }
+                          className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-200 hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
+                        >
+                          <span>Module Telemetry Profile</span>
+                          {activeDrawerTab === 'telemetry' ? (
+                            <ChevronUp className="w-4 h-4 text-[#EA580C]" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-slate-400" />
+                          )}
+                        </button>
+                        {activeDrawerTab === 'telemetry' && (
+                          <div className="px-3.5 pb-3 pt-1 border-t border-slate-800/80">
+                            <DrawerSummaryChart section={activeSection} simulation={simulation} />
                           </div>
                         )}
                       </div>
 
-                      {/* 3. Decision Engine */}
-                      <div className="space-y-2">
-                        <div className="text-xs font-semibold text-slate-200">
-                          Urban Decision Engine
-                        </div>
-                        {filteredInsights.length > 0 ? (
-                          <DecisionEnginePanel insights={filteredInsights} />
-                        ) : (
-                          <div className="text-xs text-slate-400 p-3 rounded-xl bg-[#050B14]/65 border border-slate-800">
-                            No active statistical alerts.
+                      {/* 2. Step-by-Step Mathematical Proofs */}
+                      <div className="rounded-xl bg-[#050B14]/65 border border-slate-800 overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveDrawerTab(activeDrawerTab === 'proofs' ? null : 'proofs')
+                          }
+                          className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-200 hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>Step-by-Step Mathematical Proofs</span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#EA580C]/10 text-[#EA580C] border border-[#EA580C]/25">
+                              {activeProofs.length}
+                            </span>
+                          </div>
+                          {activeDrawerTab === 'proofs' ? (
+                            <ChevronUp className="w-4 h-4 text-[#EA580C]" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-slate-400" />
+                          )}
+                        </button>
+                        {activeDrawerTab === 'proofs' && (
+                          <div className="px-3.5 pb-3 pt-2 border-t border-slate-800/80">
+                            {activeProofs.length > 0 ? (
+                              <MathProofList proofs={activeProofs} defaultOpenIndex={0} />
+                            ) : (
+                              <div className="text-xs text-slate-400 py-2">
+                                Run simulation to compute statistical proofs.
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* 3. Urban Decision Engine */}
+                      <div className="rounded-xl bg-[#050B14]/65 border border-slate-800 overflow-hidden">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setActiveDrawerTab(activeDrawerTab === 'decisions' ? null : 'decisions')
+                          }
+                          className="w-full px-3.5 py-2.5 flex items-center justify-between text-xs font-semibold text-slate-200 hover:bg-white/[0.03] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
+                        >
+                          <div className="flex items-center gap-2">
+                            <span>Urban Decision Engine</span>
+                            <span className="px-2 py-0.5 rounded-full text-[10px] font-mono bg-[#EA580C]/10 text-[#EA580C] border border-[#EA580C]/25">
+                              {filteredInsights.length}
+                            </span>
+                          </div>
+                          {activeDrawerTab === 'decisions' ? (
+                            <ChevronUp className="w-4 h-4 text-[#EA580C]" />
+                          ) : (
+                            <ChevronDown className="w-4 h-4 text-slate-400" />
+                          )}
+                        </button>
+                        {activeDrawerTab === 'decisions' && (
+                          <div className="px-3.5 pb-3 pt-2 border-t border-slate-800/80">
+                            {filteredInsights.length > 0 ? (
+                              <DecisionEnginePanel insights={filteredInsights} />
+                            ) : (
+                              <div className="text-xs text-slate-400 py-2">
+                                No active statistical alerts.
+                              </div>
+                            )}
                           </div>
                         )}
                       </div>
@@ -1252,11 +1361,40 @@ export function CommandCenterLayout() {
               {/* Right Module Control Panel */}
               <aside
                 aria-label={`${activeItem.label} Controls`}
-                className="w-full lg:w-[390px] xl:w-[420px] shrink-0 cv-glass border-t lg:border-t-0 lg:border-l border-slate-700/60 overflow-y-auto max-h-[44vh] lg:max-h-none"
+                className={
+                  rightPanelMaximized
+                    ? 'w-full flex-1 min-h-0 cv-glass overflow-y-auto'
+                    : 'w-full lg:w-[390px] xl:w-[420px] shrink-0 cv-glass border-t lg:border-t-0 lg:border-l border-slate-700/60 overflow-y-auto max-h-[44vh] lg:max-h-none'
+                }
               >
-                <Suspense fallback={<ModuleSkeleton compact />}>
-                  {renderActiveRightModule(activeSection)}
-                </Suspense>
+                <div className="sticky top-0 z-20 flex items-center justify-between gap-2 px-4 py-2 border-b border-slate-800/80 cv-glass">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400 truncate">
+                    {activeItem.label}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setRightPanelMaximized((v) => !v)}
+                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#EA580C]/15 border border-[#EA580C]/35 text-[11px] font-semibold text-[#EA580C] hover:bg-[#EA580C]/25 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EA580C]"
+                    title={rightPanelMaximized ? 'Restore Split View' : 'Maximize Panel'}
+                  >
+                    {rightPanelMaximized ? (
+                      <>
+                        <Minimize2 className="w-3.5 h-3.5" />
+                        <span>Restore</span>
+                      </>
+                    ) : (
+                      <>
+                        <Maximize2 className="w-3.5 h-3.5" />
+                        <span>Maximize</span>
+                      </>
+                    )}
+                  </button>
+                </div>
+                <div className={rightPanelMaximized ? 'p-4 sm:p-6 max-w-6xl mx-auto' : 'p-4'}>
+                  <Suspense fallback={<ModuleSkeleton compact />}>
+                    {renderActiveRightModule(activeSection)}
+                  </Suspense>
+                </div>
               </aside>
             </div>
           ) : (
